@@ -1,0 +1,98 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Оформлення замовлення — Fahrenheit{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Оформлення замовлення</h2>
+
+<div class="row">
+    <!-- Форма с данными покупателя -->
+    <div class="col-md-7 mb-4">
+        <div class="card shadow-sm border-0 p-4">
+            <h5 class="mb-3">Ваші контактні дані та доставка</h5>
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Ім'я</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Прізвище</label>
+                        {{ form.last_name }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    {{ form.email }}
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Місто</label>
+                        {{ form.city }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Поштовий індекс</label>
+                        {{ form.postal_code }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Адреса доставки</label>
+                    {{ form.address }}
+                </div>
+
+                <button type="submit" class="btn btn-danger btn-lg w-100">Підтвердити замовлення 🚀</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Сводка заказа (товары из корзины) -->
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 p-4 bg-white">
+            <h5 class="mb-3">Ваше замовлення</h5>
+            <ul class="list-group list-group-flush mb-3">
+                {% for item in cart %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <span class="fw-bold">{{ item.product.name }}</span>
+                            <br>
+                            <small class="text-muted">{{ item.quantity }} шт. × {{ item.price }} ₴</small>
+                        </div>
+                        <span class="fw-bold">{{ item.total_price }} ₴</span>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            <!-- Форма промокода -->
+            <form action="{% url 'orders:coupon_apply' %}" method="post" class="mb-3 pt-2 border-top">
+                {% csrf_token %}
+                <label class="form-label small text-muted fw-semibold">Є промокод?</label>
+                <div class="input-group">
+                    <input type="text" name="code" class="form-control" placeholder="Введіть код (напр. SALE10)" value="{{ coupon.code|default:'' }}">
+                    <button type="submit" class="btn btn-outline-dark">Застосувати</button>
+                </div>
+            </form>
+
+            {% if coupon %}
+                <div class="d-flex justify-content-between text-muted small mb-1">
+                    <span>Сума без знижки:</span>
+                    <span>{{ cart.get_total_price }} ₴</span>
+                </div>
+                <div class="d-flex justify-content-between text-success fw-semibold small mb-2">
+                    <span>Знижка ({{ coupon.code }} −{{ coupon.discount }}%):</span>
+                    <span>−{{ discount_amount }} ₴</span>
+                </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-3">
+                <span>Разом до сплати:</span>
+                <span class="text-danger">{{ total_after_discount }} ₴</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

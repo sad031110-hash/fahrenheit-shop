@@ -1,0 +1,73 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Кошик покупок — Fahrenheit{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Ваш кошик</h2>
+
+{% if cart %}
+<div class="table-responsive bg-white rounded shadow-sm p-3 mb-4">
+    <table class="table align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">Товар</th>
+                <th scope="col">Кількість</th>
+                <th scope="col">Ціна за од.</th>
+                <th scope="col">Загалом</th>
+                <th scope="col" class="text-center">Видалити</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in cart %}
+                {% with product=item.product %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            {% if product.main_image %}
+                                <img src="{{ product.main_image.url }}" alt="{{ product.name }}" class="rounded me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                            {% endif %}
+                            <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark fw-bold">
+                                {{ product.name }}
+                            </a>
+                        </div>
+                    </td>
+                    <td style="width: 150px;">
+                        <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-flex">
+                            {% csrf_token %}
+                            {{ item.update_quantity_form.quantity }}
+                            {{ item.update_quantity_form.override }}
+                            <button type="submit" class="btn btn-outline-secondary btn-sm ms-2">✓</button>
+                        </form>
+                    </td>
+                    <td>{{ item.price }} ₴</td>
+                    <td class="fw-bold">{{ item.total_price }} ₴</td>
+                    <td class="text-center">
+                        <form action="{% url 'cart:cart_remove' product.id %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endwith %}
+            {% endfor %}
+            <tr class="fw-bold fs-5 table-light">
+                <td colspan="3" class="text-end">Разом до сплати:</td>
+                <td colspan="2" class="text-danger">{{ cart.get_total_price }} ₴</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="d-flex justify-content-between">
+    <a href="{% url 'shop:product_list' %}" class="btn btn-outline-dark">Продовжити покупки</a>
+    <a href="{% url 'orders:order_create' %}" class="btn btn-danger btn-lg">Оформити замовлення </a>
+</div>
+
+{% else %}
+<div class="alert alert-info text-center py-5 shadow-sm">
+    <h4>Ваш кошик порожній</h4>
+    <p class="text-muted">Оберіть **смартфони**, **відеокарти** чи іншу техніку в нашому каталозі!</p>
+    <a href="{% url 'shop:product_list' %}" class="btn btn-primary mt-2">Перейти до каталогу</a>
+</div>
+{% endif %}
+{% endblock %}

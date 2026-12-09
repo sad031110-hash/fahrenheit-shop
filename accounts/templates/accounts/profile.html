@@ -1,0 +1,134 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Особистий кабінет — Fahrenheit{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Особистий кабінет ({{ user.username }})</h2>
+    <form action="{% url 'accounts:logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">Вийти з акаунту</button>
+    </form>
+</div>
+
+<div class="row">
+    <!-- Левая колонка: Данные профиля для автозаполнения заказов -->
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm border-0 p-4">
+            <h5 class="mb-3">Контактні дані та доставка</h5>
+            <p class="text-muted small">Ці дані автоматично підставляються при оформленні замовлення.</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Ім'я</label>
+                        {{ u_form.first_name }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Прізвище</label>
+                        {{ u_form.last_name }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Email</label>
+                    {{ u_form.email }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Телефон</label>
+                    {{ p_form.phone }}
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-8">
+                        <label class="form-label small fw-semibold">Місто</label>
+                        {{ p_form.city }}
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Індекс</label>
+                        {{ p_form.postal_code }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Адреса доставки</label>
+                    {{ p_form.address }}
+                </div>
+
+                <button type="submit" class="btn btn-danger w-100">Зберегти зміни</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Правая колонка: История заказов -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 p-4">
+            <h5 class="mb-3">Історія ваших замовлень ({{ orders|length }})</h5>
+
+            {% if orders %}
+                <div class="accordion" id="ordersAccordion">
+                    {% for order in orders %}
+                        <div class="accordion-item mb-2 border rounded">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#order{{ order.id }}">
+                                    <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                                        <span>
+                                            <strong>Замовлення № {{ order.id }}</strong>
+                                            <small class="text-muted ms-2">{{ order.created_at|date:"d.m.Y H:i" }}</small>
+                                        </span>
+                                        <span>
+                                            {% if order.paid %}
+                                                <span class="badge bg-success me-2">Оплачено</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark me-2">В обробці</span>
+                                            {% endif %}
+                                            <strong class="text-danger">{{ order.get_total_cost }} ₴</strong>
+                                        </span>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="order{{ order.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#ordersAccordion">
+                                <div class="accordion-body">
+                                    <p class="small text-muted mb-2">
+                                        <strong>Доставка:</strong> {{ order.city }}, {{ order.address }} ({{ order.postal_code }})
+                                    </p>
+                                    <ul class="list-group list-group-flush mb-3">
+                                        {% for item in order.items.all %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none text-dark">
+                                                    {{ item.product.name }} <span class="text-muted">× {{ item.quantity }}</span>
+                                                </a>
+                                                <span class="fw-semibold">{{ item.get_cost }} ₴</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+
+                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                        <div>
+                                            {% if order.coupon %}
+                                                <span class="badge bg-light text-success border border-success">
+                                                    Промокод {{ order.coupon.code }} (−{{ order.discount }}%)
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                        <a href="{% url 'orders:order_invoice_pdf' order.id %}" class="btn btn-outline-danger btn-sm">
+                                            📄 Завантажити рахунок (PDF)
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p class="mb-3">Ви ще не зробили жодного замовлення.</p>
+                    <a href="{% url 'shop:product_list' %}" class="btn btn-outline-danger btn-sm">Перейти до каталогу</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "shop/base.html" %}
+
+{% block title %}
+    {% if category %}{{ category.name }} — Fahrenheit{% else %}Каталог товарів — Fahrenheit{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs (Хлібні крихти) -->
+{% if category or query %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb bg-white p-3 rounded shadow-sm">
+        <li class="breadcrumb-item"><a href="{% url 'shop:product_list' %}" class="text-decoration-none text-danger">Головна</a></li>
+        {% if category %}
+            <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+        {% endif %}
+        {% if query %}
+            <li class="breadcrumb-item active" aria-current="page">Пошук: «{{ query }}»</li>
+        {% endif %}
+    </ol>
+</nav>
+{% endif %}
+
+<div class="row">
+    <!-- Левая колонка: Категории и Фильтры -->
+    <div class="col-md-3 mb-4">
+        <!-- Категории -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-dark text-white fw-bold">
+                Категорії
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="{% url 'shop:product_list' %}" class="list-group-item list-group-item-action {% if not category %}active bg-danger border-danger{% endif %}">
+                    Усі товари
+                </a>
+                {% for c in categories %}
+                    <a href="{{ c.get_absolute_url }}" class="list-group-item list-group-item-action {% if category.slug == c.slug %}active bg-danger border-danger{% endif %}">
+                        {{ c.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Фильтр по цене и наличию -->
+        <div class="card shadow-sm border-0 p-3">
+            <h6 class="fw-bold mb-3">Фільтри</h6>
+            <form method="get" action="">
+                {% if query %}
+                    <input type="hidden" name="q" value="{{ query }}">
+                {% endif %}
+                {% if sort_by %}
+                    <input type="hidden" name="sort" value="{{ sort_by }}">
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Ціна, ₴</label>
+                    <div class="d-flex gap-2">
+                        <input type="number" name="min_price" class="form-control form-control-sm" placeholder="Від" value="{{ min_price }}">
+                        <input type="number" name="max_price" class="form-control form-control-sm" placeholder="До" value="{{ max_price }}">
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="inStockCheck" {% if in_stock == '1' %}checked{% endif %}>
+                    <label class="form-check-label small" for="inStockCheck">
+                        Тільки в наявності
+                    </label>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm">Застосувати</button>
+                    <a href="{% if category %}{{ category.get_absolute_url }}{% else %}{% url 'shop:product_list' %}{% endif %}" class="btn btn-outline-secondary btn-sm">Скинути</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Блок: Нещодавно переглянуті (сайдбар) -->
+        {% if recently_viewed_products %}
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-header bg-dark text-white fw-bold small">
+                👁 Нещодавно переглянуті
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in recently_viewed_products %}
+                    <a href="{{ item.get_absolute_url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2">
+                        {% if item.main_image %}
+                            <img src="{{ item.main_image.url }}" alt="{{ item.name }}" class="rounded" style="width: 40px; height: 40px; object-fit: contain;">
+                        {% endif %}
+                        <div class="overflow-hidden">
+                            <div class="text-truncate small fw-semibold text-dark">{{ item.name }}</div>
+                            <div class="small text-danger fw-bold">{{ item.price }} ₴</div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Правая колонка: Сортировка и Сетка товаров -->
+    <div class="col-md-9">
+        <!-- Верхняя панель заголовка и сортировки -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center bg-white p-3 rounded shadow-sm mb-4">
+            <h4 class="mb-0">
+                {% if query %}
+                    Результати пошуку «{{ query }}»
+                {% elif category %}
+                    {{ category.name }}
+                {% else %}
+                    Усі товари
+                {% endif %}
+                <span class="badge bg-secondary fs-6 ms-2">{{ products|length }}</span>
+            </h4>
+
+            <form method="get" class="d-flex align-items-center mt-2 mt-sm-0">
+                {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+                {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+                {% if in_stock %}<input type="hidden" name="in_stock" value="{{ in_stock }}">{% endif %}
+
+                <label for="sortSelect" class="me-2 text-muted small text-nowrap">Сортування:</label>
+                <select name="sort" id="sortSelect" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Новинки</option>
+                    <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Від дешевих до дорогих</option>
+                    <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Від дорогих до дешевих</option>
+                    <option value="name" {% if sort_by == 'name' %}selected{% endif %}>За назвою (А-Я)</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Сетка товаров -->
+        {% if products %}
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                {% for product in products %}
+                    <div class="col">
+                        <div class="card h-100 shadow-sm border-0">
+                            <a href="{{ product.get_absolute_url }}" class="text-decoration-none">
+                                {% if product.main_image %}
+                                    <img src="{{ product.main_image.url }}" class="card-img-top p-3" alt="{{ product.name }}" style="height: 220px; object-fit: contain;">
+                                {% else %}
+                                    <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 220px;">
+                                        Немає фото
+                                    </div>
+                                {% endif %}
+                            </a>
+
+                            <div class="card-body d-flex flex-column">
+                                <div class="mb-2">
+                                    <span class="badge bg-light text-dark border">{{ product.category.name }}</span>
+                                    {% if product.is_featured %}
+                                        <span class="badge bg-danger">Хіт 🔥</span>
+                                    {% endif %}
+                                </div>
+
+                                <h6 class="card-title">
+                                    <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark fw-bold">
+                                        {{ product.name }}
+                                    </a>
+                                </h6>
+
+                                <div class="mt-auto pt-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fs-5 fw-bold text-danger">{{ product.price }} ₴</span>
+                                        {% if product.stock > 0 %}
+                                            <small class="text-success fw-semibold">В наявності</small>
+                                        {% else %}
+                                            <small class="text-danger fw-semibold">Немає в наявності</small>
+                                        {% endif %}
+                                    </div>
+                                    <a href="{{ product.get_absolute_url }}" class="btn btn-outline-danger w-100 btn-sm">
+                                        Детальніше
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-warning text-center py-5 shadow-sm">
+                <h5>За вашим запитом товарів не знайдено</h5>
+                <p class="text-muted">Спробуйте змінити параметри пошуку або скинути фільтри.</p>
+                <a href="{% url 'shop:product_list' %}" class="btn btn-danger mt-2">Показати всі товари</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

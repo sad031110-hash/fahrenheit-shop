@@ -1,0 +1,75 @@
+{% extends "shop/base.html" %}
+
+{% block title %}
+    {{ product.name }} — Fahrenheit
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs (Хлібні крихти) -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb bg-white p-3 rounded shadow-sm">
+        <li class="breadcrumb-item"><a href="{% url 'shop:product_list' %}" class="text-decoration-none text-danger">Головна</a></li>
+        <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}" class="text-decoration-none text-danger">{{ product.category.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+    </ol>
+</nav>
+
+<div class="card shadow-sm border-0 p-4">
+    <div class="row">
+        <!-- Главное изображение и галерея -->
+        <div class="col-md-6 mb-4">
+            {% if product.main_image %}
+                <img src="{{ product.main_image.url }}" class="img-fluid rounded mb-3 shadow-sm" alt="{{ product.name }}" style="max-height: 400px; width: 100%; object-fit: contain;">
+            {% endif %}
+
+            {% if product.images.all %}
+                <div class="d-flex gap-2">
+                    {% for img in product.images.all %}
+                        <img src="{{ img.image.url }}" class="img-thumbnail" style="width: 80px; height: 80px; object-fit: cover;" alt="{{ product.name }}">
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Информация о товаре -->
+        <div class="col-md-6">
+            <span class="badge bg-secondary mb-2">{{ product.category.name }}</span>
+            {% if product.is_featured %}
+                <span class="badge bg-danger mb-2">Хіт продажів 🔥</span>
+            {% endif %}
+
+            <h1 class="mb-3">{{ product.name }}</h1>
+
+            <div class="mb-4">
+                <span class="fs-2 fw-bold text-danger">{{ product.price }} ₴</span>
+                {% if product.available and product.stock > 0 %}
+                    <span class="badge bg-success ms-2">В наявності ({{ product.stock }} шт.)</span>
+                {% else %}
+                    <span class="badge bg-danger ms-2">Немає в наявності</span>
+                {% endif %}
+            </div>
+
+            <h5 class="mt-4">Опис товару</h5>
+            <p class="text-muted" style="white-space: pre-line;">{{ product.description }}</p>
+
+            <!-- Форма добавления в корзину -->
+            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mt-4 pt-3 border-top">
+                {% csrf_token %}
+                {% if product.available and product.stock > 0 %}
+                    <div class="mb-3" style="max-width: 180px;">
+                        <label for="quantity-input" class="form-label text-muted small">Кількість (макс. {{ product.stock }} шт.):</label>
+                        <input type="number" id="quantity-input" name="quantity" class="form-control" value="1" min="1" max="{{ product.stock }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-lg">
+                        Додати в кошик 🛒
+                    </button>
+                {% else %}
+                    <button type="button" class="btn btn-secondary btn-lg" disabled>
+                        Немає в наявності
+                    </button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Замовлення оформлено — Fahrenheit{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 p-5 text-center mx-auto my-4" style="max-width: 600px;">
+    <div class="mb-3" style="font-size: 3rem;">✅</div>
+    <h2 class="mb-3">Дякуємо за замовлення!</h2>
+    <p class="text-muted mb-2">
+        Ваше замовлення <strong>№ {{ order.id }}</strong> успішно прийнято в обробку.
+    </p>
+    <p class="text-muted small mb-4">
+        Копію рахунку-фактури надіслано на <strong>{{ order.email }}</strong>.
+    </p>
+
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'orders:order_invoice_pdf' order.id %}" class="btn btn-outline-danger">
+            📄 Завантажити рахунок (PDF)
+        </a>
+        <a href="{% url 'shop:product_list' %}" class="btn btn-dark">
+            Повернутися до каталогу
+        </a>
+    </div>
+</div>
+{% endblock %}
